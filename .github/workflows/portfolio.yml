@@ -1,0 +1,31 @@
+name: Refresh portfolio
+on:
+  schedule:
+    - cron: '23 0,12 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sync.cjs', '.github/workflows/portfolio.yml']
+permissions:
+  contents: write
+concurrency: profile-sync
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - run: node sync.cjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish changes only
+        run: |
+          if ! git diff --quiet -- README.md; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add README.md
+            git commit -m "Refresh public portfolio"
+            git push origin HEAD:main
+          fi
